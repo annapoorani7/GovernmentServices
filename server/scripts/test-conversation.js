@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { assistWithServices } from "../services/aiService.js";
+import { evaluateGrounding } from "../services/grounding/groundingPolicy.js";
 
 const service = ({ id, name, keywords, description, commonUseCases, requiredDocuments }) => ({
   _id: { toString: () => id },
@@ -38,11 +39,13 @@ const passport = service({
 });
 
 const assertDocumentFollowUp = async (primary, firstMessage, followUp) => {
-  const first = await assistWithServices(firstMessage, [primary]);
+  const firstGrounding = evaluateGrounding(firstMessage, [primary]);
+  const first = await assistWithServices(firstMessage, firstGrounding.verifiedServices, [], { grounding: firstGrounding });
+  const followUpGrounding = evaluateGrounding(`${firstMessage} ${followUp}`, [primary]);
   const second = await assistWithServices(followUp, [primary], [
     { role: "user", content: firstMessage },
     { role: "assistant", content: `${first.answer}\nVerified services discussed: ${primary.name}` },
-  ]);
+  ], { grounding: followUpGrounding });
   assert.match(second.answer, new RegExp(primary.name.split(" ")[0], "i"));
   assert.equal(second.recommendedServices[0].id, primary._id.toString());
 };
@@ -51,10 +54,12 @@ await assertDocumentFollowUp(aadhaar, "I lost my Aadhaar card. What should I do?
 await assertDocumentFollowUp(passport, "How can I renew my passport?", "What documents are required?");
 
 const epfFirst = "I recently lost my job and need help with EPF.";
-const epfFollowUp = await assistWithServices("How do I check my balance?", [epfo], [
+const epfFollowUpMessage = "How do I check my balance?";
+const epfGrounding = evaluateGrounding(`${epfFirst} ${epfFollowUpMessage}`, [epfo]);
+const epfFollowUp = await assistWithServices(epfFollowUpMessage, epfGrounding.verifiedServices, [
   { role: "user", content: epfFirst },
   { role: "assistant", content: "We were discussing EPFO (Provident Fund)." },
-]);
+], { grounding: epfGrounding });
 assert.match(epfFollowUp.answer, /EPFO|balance|status|PF/i);
 assert.equal(epfFollowUp.recommendedServices[0].id, epfo._id.toString());
 

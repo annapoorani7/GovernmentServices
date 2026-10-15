@@ -1,48 +1,89 @@
-import express from "express";
 import dotenv from "dotenv";
-import cors from "cors";
-import helmet from "helmet";
-import connectDB from "./config/db.js";
+import mongoose from "mongoose";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-import categoryRoutes from "./routes/categoryRoutes.js";
-import serviceRoutes from "./routes/serviceRoutes.js";
-import healthRoutes from "./routes/healthRoutes.js";
-import aiRoutes from "./routes/aiRoutes.js";
-import bhashiniRoutes from "./routes/bhashiniRoutes.js";
-import notFound from "./middleware/notFound.js";
-import errorHandler from "./middleware/errorHandler.js";
+import connectDB from "./config/db.js";
+import { getServerConfig, validateServerConfig } from "./config/env.js";
 
 dotenv.config();
-connectDB();
 
-const app = express();
+const { default: app } = await import("./app.js");
 
-// Security and utility middleware
-app.use(helmet());
-app.use(cors());
-app.use(express.json());
+let server;
+let shutdownStarted = false;
 
-// API Routes
-app.use("/api/health", healthRoutes);
-app.use("/api/categories", categoryRoutes);
-app.use("/api/services", serviceRoutes);
-app.use("/api/ai", aiRoutes);
-app.use("/api/bhashini", bhashiniRoutes);
+export const getServerInstance = () => server;
 
-app.get("/", (req, res) => {
-  res.send("Gov Services API Running");
-});
+export const shutdownServer = async (signal = "SIGTERM", targetServer = server) => {
+  if (shutdownStarted) {
+    return;
+  }
 
-// 404 Not Found Handler
-app.use(notFound);
+  shutdownStarted = true;
+  console.log(`${signal} received. Shutting down server...`);
 
-// Centralized Error Handler
-app.use(errorHandler);
+  const closeServer = new Promise((resolve) => {
+    if (!targetServer) {
+      return resolve();
+    }
 
-const PORT = process.env.PORT || 5000;
+    targetServer.close((error) => {
+      if (error) {
+        console.error("HTTP server shutdown error:", error.message);
+      }
+      resolve();
+    });
+  });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server running on port ${PORT}`);
-});
+  const shutdownTimeout = setTimeout(() => {
+    console.error("Server shutdown exceeded the timeout; forcing process exit.");
+    process.exit(1);
+  }, 15000);
+
+  try {
+    await closeServer;
+  } finally {
+    clearTimeout(shutdownTimeout);
+    try {
+      await mongoose.disconnect();
+      console.log("MongoDB disconnected cleanly.");
+    } catch (error) {
+      console.error("MongoDB shutdown error:", error.message);
+    }
+    process.exitCode = 0;
+  }
+};
+
+export const startServer = async ({ dbConnector = connectDB, appInstance = app } = {}) => {
+  try {
+    validateServerConfig();
+    await dbConnector();
+
+    const { port } = getServerConfig();
+    server = appInstance.listen(port, "0.0.0.0", () => {
+      console.log(`Server running on port ${port}`);
+    });
+
+    process.on("SIGINT", () => {
+      shutdownServer("SIGINT");
+    });
+    process.on("SIGTERM", () => {
+      shutdownServer("SIGTERM");
+    });
+  } catch (error) {
+    console.error("Startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+const isDirectRun = () => {
+  const currentFile = fileURLToPath(import.meta.url);
+  return process.argv[1] && path.resolve(process.argv[1]) === currentFile;
+};
+
+if (isDirectRun()) {
+  startServer();
+}
 
 export default app;

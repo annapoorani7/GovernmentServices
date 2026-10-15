@@ -10,12 +10,15 @@
     "seed": "node scripts/seed.js",
     "migrate:category-refs": "node scripts/fix-category-refs.js",
     "i18n:generate": "node scripts/i18n/generate-translations.js",
-    "i18n:merge": "node scripts/i18n/merge-translations.js"
+    "i18n:merge": "node scripts/i18n/merge-translations.js",
+    "test": "node --test",
+    "evaluate": "node evaluation/runEvaluation.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "express-rate-limit": "^7.1.5",
     "helmet": "^8.3.0",
     "mongoose": "^8.3.0",
     "node-fetch": "^3.3.2",

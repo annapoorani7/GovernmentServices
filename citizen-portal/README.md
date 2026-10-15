@@ -12,7 +12,12 @@ React + Vite SPA for **Sahaayak AI**, an AI-powered navigation assistant for off
 
 ```bash
 # 1. Start the backend first (from /server)
-cd ../server && npm install && node seed.js && npm run dev
+cd ../server
+npm install
+cp .env.example .env
+# update the .env values for your MongoDB and AI provider
+node scripts/seed.js
+npm run dev
 
 # 2. Start the frontend
 cd ../citizen-portal

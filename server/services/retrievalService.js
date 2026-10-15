@@ -1,79 +1,24 @@
 import Service from "../models/Service.js";
+import {
+  expandAliases,
+  extractPhrases,
+  isGenericTerm,
+  normalizeText,
+  searchVariants,
+  tokenize,
+} from "./retrievalNormalization.js";
 
-const STOP_WORDS = new Set([
-  "i", "me", "my", "we", "you", "a", "an", "the", "and", "or", "to", "for",
-  "of", "with", "what", "how", "can", "do", "does", "did", "need", "help",
-  "want", "please", "recently", "currently", "should", "would", "could", "am",
-  "is", "are", "was", "were", "be", "been", "this", "that", "it", "in", "on",
-]);
+export { expandAliases, normalizeText, searchVariants, tokenize } from "./retrievalNormalization.js";
 
-const GENERIC_TERMS = new Set([
-  "card", "document", "documents", "service", "services", "application", "apply",
-  "get", "lost", "lose", "find", "information", "issue", "thing", "something",
-]);
-const ALIASES = {
-  epf: ["epfo", "provident fund", "pf", "uan"],
-  pf: ["epfo", "provident fund", "epf", "uan"],
-  epfo: ["epf", "provident fund", "pf", "uan"],
-  aadhaar: ["aadhar", "uidai"],
-  aadhar: ["aadhaar", "uidai"],
-  uidai: ["aadhaar", "aadhar"],
-  passport: ["passport seva"],
-  gst: ["goods and services tax"],
-  pan: ["permanent account number", "income tax"],
-  cybercrime: ["cyber crime", "cyber complaint"],
-  "cyber crime": ["cybercrime", "cyber complaint"],
-  job: ["employment", "national career service"],
-  employment: ["job", "national career service"],
-  scholarship: ["national scholarship portal"],
-  ration: ["one nation one ration card", "onorc"],
-};
-
-const SEARCH_PHRASES = [
-  ...Object.keys(ALIASES),
-  ...Object.values(ALIASES).flat(),
-].filter((phrase) => phrase.includes(" "));
-
-const SCORE = {
-  exactName: 100,
-  namePhrase: 90,
-  exactKeyword: 80,
-  alias: 70,
-  useCase: 40,
-  eligibility: 30,
-  description: 15,
-  generic: 2,
-};
-const MIN_RELATIVE_SCORE = 0.45;
+const SCORE = { exactName: 120, name: 44, keyword: 36, useCase: 8, description: 5, eligibility: 3, category: 3, synonym: 3 };
+const SERVICE_IDENTIFIERS = new Set(["epf", "pf", "uan", "uid", "uidai", "pan", "gst", "ncs", "nsp", "abha", "vahan", "cowin"]);
+const IDENTIFIER_BONUS = 20;
+const CONCEPT_COVERAGE_BONUS = 10;
+const MIN_RELEVANCE_SCORE = 12;
+const MIN_RELATIVE_SCORE = 0.35;
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const normalize = (value = "") => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const words = (value) => normalize(value).split(" ").filter(Boolean);
-const includesTerm = (value, term) => new RegExp(`\\b${escapeRegex(term)}\\b`, "i").test(normalize(value));
-
-export const tokenize = (message) =>
-  [...new Set(words(message).filter((token) => token.length > 1 && !STOP_WORDS.has(token)))].slice(0, 16);
-
-export const expandAliases = (tokens) => {
-  const expanded = new Set(tokens);
-  tokens.forEach((token) => (ALIASES[token] || []).forEach((alias) => expanded.add(alias)));
-  return [...expanded];
-};
-
-const extractPhrases = (message) => {
-  const normalized = normalize(message);
-  return [...new Set(SEARCH_PHRASES.filter((phrase) => normalized.includes(phrase)))];
-};
-const searchableText = (service) =>
-  [
-    service.name,
-  service.description,
-  service.category?.name,
-  ...(service.keywords || []),
-    service.eligibilitySummary,
-    ...(service.commonUseCases || []),
-  ]
-  .filter(Boolean)
-  .join(" ");
+const includesTerm = (value, term) => (` ${normalizeText(value)} `).includes(` ${normalizeText(term)} `);
+const fieldText = (values) => normalizeText(values.filter(Boolean).join(" "));
 
 const addReason = (reasons, amount, label) => {
   reasons.push({ amount, label });
@@ -81,47 +26,85 @@ const addReason = (reasons, amount, label) => {
 };
 
 export const scoreService = (service, tokens, phrases = []) => {
-  const name = service.name || "";
-  const keywordText = (service.keywords || []).join(" ");
-  const useCaseText = (service.commonUseCases || []).join(" ");
-  const eligibility = service.eligibilitySummary || "";
-  const description = service.description || "";
-  const expanded = expandAliases(tokens);
+  const name = fieldText([service.name]);
+  const keywordText = fieldText(service.keywords || []);
+  const useCaseText = fieldText(service.commonUseCases || []);
+  const eligibility = fieldText([service.eligibilitySummary]);
+  const description = fieldText([service.description]);
+  const category = fieldText([service.category?.name || (typeof service.category === "string" ? service.category : "")]);
+  const queryText = ` ${tokens.join(" ")} `;
+  const expanded = expandAliases(tokens).filter((term) => !tokens.includes(term));
   const reasons = [];
+  const matchedConcepts = new Set();
   let score = 0;
 
   phrases.forEach((phrase) => {
-    if (includesTerm(name, phrase)) score += addReason(reasons, SCORE.namePhrase, `phrase in service name: ${phrase}`);
-    else if (includesTerm(keywordText, phrase)) score += addReason(reasons, SCORE.exactKeyword, `phrase in keywords: ${phrase}`);
+    if (includesTerm(name, phrase)) score += addReason(reasons, SCORE.exactName, `exact service-name phrase: ${phrase}`);
+    else if (includesTerm(keywordText, phrase)) score += addReason(reasons, SCORE.keyword, `phrase in keywords: ${phrase}`);
     else if (includesTerm(useCaseText, phrase)) score += addReason(reasons, SCORE.useCase, `phrase in common use cases: ${phrase}`);
   });
 
-  tokens.forEach((token) => {
-    if (GENERIC_TERMS.has(token)) {
-      if (includesTerm(searchableText(service), token)) {
-        score += addReason(reasons, SCORE.generic, `generic match: ${token}`);
-      }
-      return;
-    }
+  const specificTokens = tokens.filter((token) => !isGenericTerm(token));
+  const exactNamePhrase = name && queryText.includes(` ${name} `);
+  if (exactNamePhrase) score += addReason(reasons, SCORE.exactName, `exact service name: ${name}`);
 
-  const exactName = includesTerm(name, token);
-  const exactKeyword = includesTerm(keywordText, token);
-  if (exactName && normalize(name) === token) score += addReason(reasons, SCORE.exactName, `exact service name: ${token}`);
-  else if (exactName) score += addReason(reasons, SCORE.namePhrase, `service name match: ${token}`);
-  else if (exactKeyword) score += addReason(reasons, SCORE.exactKeyword, `exact keyword: ${token}`);
-  else if (includesTerm(useCaseText, token)) score += addReason(reasons, SCORE.useCase, `common use case: ${token}`);
-  else if (includesTerm(eligibility, token)) score += addReason(reasons, SCORE.eligibility, `eligibility match: ${token}`);
-  else if (includesTerm(description, token)) score += addReason(reasons, SCORE.description, `description match: ${token}`);
+  specificTokens.forEach((token) => {
+    const matchesName = includesTerm(name, token);
+    const matchesKeyword = includesTerm(keywordText, token);
+    const matchesUseCase = includesTerm(useCaseText, token);
+    const matchesDescription = includesTerm(description, token);
+    const matchesEligibility = includesTerm(eligibility, token);
+    const matchesCategory = includesTerm(category, token);
+
+    if (matchesName || matchesKeyword || matchesUseCase || matchesDescription || matchesEligibility || matchesCategory) {
+      matchedConcepts.add(token);
+    }
+    if (matchesName) {
+      score += addReason(reasons, SCORE.name, `service name match: ${token}`);
+      if (SERVICE_IDENTIFIERS.has(token)) score += addReason(reasons, IDENTIFIER_BONUS, `specific service identifier: ${token}`);
+    }
+    if (matchesKeyword) {
+      score += addReason(reasons, SCORE.keyword, `keyword match: ${token}`);
+      if (SERVICE_IDENTIFIERS.has(token)) score += addReason(reasons, IDENTIFIER_BONUS, `specific service identifier: ${token}`);
+    }
+    if (matchesUseCase) score += addReason(reasons, SCORE.useCase, `common use case: ${token}`);
+    if (matchesDescription) score += addReason(reasons, SCORE.description, `description match: ${token}`);
+    if (matchesEligibility) score += addReason(reasons, SCORE.eligibility, `eligibility match: ${token}`);
+    if (matchesCategory) score += addReason(reasons, SCORE.category, `category match: ${token}`);
   });
 
-  expanded.filter((term) => !tokens.includes(term)).forEach((alias) => {
-    if (includesTerm(name, alias)) score += addReason(reasons, SCORE.alias, `alias in service name: ${alias}`);
-    else if (includesTerm(keywordText, alias)) score += addReason(reasons, SCORE.alias, `alias in keywords: ${alias}`);
-    else if (includesTerm(useCaseText, alias)) score += addReason(reasons, SCORE.useCase, `alias in common use cases: ${alias}`);
-    else if (includesTerm(description, alias)) score += addReason(reasons, SCORE.description, `alias in description: ${alias}`);
+  if (matchedConcepts.size > 1) {
+    score += addReason(reasons, (matchedConcepts.size - 1) * CONCEPT_COVERAGE_BONUS, `matched ${matchedConcepts.size} distinct query concepts`);
+  }
+
+  expanded.forEach((term) => {
+    if (isGenericTerm(term)) return;
+    if (includesTerm(name, term)) score += addReason(reasons, SCORE.synonym, `controlled synonym in service name: ${term}`);
+    else if (includesTerm(keywordText, term)) score += addReason(reasons, SCORE.synonym, `controlled synonym in keywords: ${term}`);
+    else if (includesTerm(useCaseText, term)) score += addReason(reasons, SCORE.synonym, `controlled synonym in common use cases: ${term}`);
+    else if (includesTerm(description, term)) score += addReason(reasons, SCORE.synonym, `controlled synonym in description: ${term}`);
   });
 
   return { score, reasons };
+};
+
+export const rankServices = (services, message, limit = 5) => {
+  const tokens = tokenize(message);
+  const phrases = extractPhrases(message);
+  const expanded = expandAliases(tokens);
+  return services
+    .map((service) => ({ service, ...scoreService(service, tokens, phrases) }))
+    .filter(({ score }) => score >= MIN_RELEVANCE_SCORE)
+    .sort((a, b) => b.score - a.score || a.service.name.localeCompare(b.service.name))
+    .filter(({ score }, index, ranked) => (
+      index === 0 || score >= Math.max(MIN_RELEVANCE_SCORE, ranked[0].score * MIN_RELATIVE_SCORE)
+    ))
+    .slice(0, limit)
+    .map(({ service, score, reasons }) => {
+      service._retrievalScore = score;
+      service._retrievalReasons = reasons;
+      return service;
+    });
 };
 
 const debugRanking = ({ message, tokens, expanded, phrases, ranked }) => {
@@ -142,34 +125,35 @@ export const retrieveRelevantServices = async (message, limit = 5) => {
   const expanded = expandAliases(tokens);
   if (!tokens.length && !phrases.length) return [];
 
-  const searchTerms = [...new Set([...tokens, ...expanded, ...phrases])];
-  const expressions = searchTerms.map((term) => ({
-    $or: [
-      { name: { $regex: escapeRegex(term), $options: "i" } },
-  { description: { $regex: escapeRegex(term), $options: "i" } },
-  { keywords: { $regex: escapeRegex(term), $options: "i" } },
-  { eligibilitySummary: { $regex: escapeRegex(term), $options: "i" } },
-      { commonUseCases: { $regex: escapeRegex(term), $options: "i" } },
-    ],
-  }));
+  const searchTerms = [...new Set([...tokens, ...expanded, ...phrases])]
+    .filter((term) => !isGenericTerm(term))
+    .map(normalizeText)
+    .filter(Boolean);
+  if (!searchTerms.length) return [];
+  const expressions = searchTerms.map((term) => {
+    const variants = searchVariants(term).map(escapeRegex).join("|");
+    const pattern = `(^|[^a-z0-9])(?:${variants})($|[^a-z0-9])`;
+    return {
+      $or: [
+        { name: { $regex: pattern, $options: "i" } },
+        { description: { $regex: pattern, $options: "i" } },
+        { keywords: { $regex: pattern, $options: "i" } },
+        { eligibilitySummary: { $regex: pattern, $options: "i" } },
+        { commonUseCases: { $regex: pattern, $options: "i" } },
+      ],
+    };
+  });
   const services = await Service.find({ $or: expressions })
     .populate("category", "name")
     .limit(100)
     .lean();
-  const ranked = services
-    .map((service) => ({ service, ...scoreService(service, tokens, phrases) }))
-    .filter(({ score }) => score >= SCORE.description)
-    .sort((a, b) => b.score - a.score || a.service.name.localeCompare(b.service.name));
-
-  debugRanking({ message, tokens, expanded, phrases, ranked });
-  const strongestScore = ranked[0]?.score || 0;
-  const strongestCategory = ranked[0]?.service.category?.name;
-  return ranked
-    .filter(({ service, score }) => (
-      score === strongestScore
-      || score >= strongestScore * MIN_RELATIVE_SCORE
-      || service.category?.name === strongestCategory
-    ))
-    .slice(0, limit)
-    .map(({ service }) => service);
+  const ranked = rankServices(services, message, limit);
+  debugRanking({
+    message,
+    tokens,
+    expanded,
+    phrases,
+    ranked: ranked.map((service) => ({ service, score: service._retrievalScore, reasons: service._retrievalReasons })),
+  });
+  return ranked;
 };

@@ -1,55 +1,59 @@
+
 /**
- * Centralized Express Error Handling Middleware
- * Handles Mongoose validation errors, CastErrors, duplicate key errors, and server errors.
+ * Centralized Express error handling middleware.
+ * Avoids exposing submitted values and internal errors to API clients.
  */
 const errorHandler = (err, req, res, next) => {
-  let error = { ...err };
-  error.message = err.message;
-
-  // Log error details for developer debugging in non-production environments
   if (process.env.NODE_ENV !== "production") {
-    console.error(" Error:", err);
+    console.error("Error:", err);
   }
 
-  // 1. Mongoose Bad ObjectId / CastError
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({
+      success: false,
+      message: "Malformed JSON payload.",
+    });
+  }
+
   if (err.name === "CastError") {
-    const message = `Invalid resource ID format: ${err.value}`;
     return res.status(400).json({
       success: false,
-      message,
+      message: "Invalid resource ID format.",
     });
   }
 
-  // 2. Mongoose Duplicate Key Error (Code 11000)
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue || {})[0] || "field";
-    const value = err.keyValue ? err.keyValue[field] : "";
-    const message = `Duplicate value entered for '${field}': "${value}". Please use another value.`;
-    return res.status(400).json({
+    return res.status(409).json({
       success: false,
-      message,
+      message: "A record with this value already exists.",
     });
   }
 
-  // 3. Mongoose Validation Error
   if (err.name === "ValidationError") {
-    const message = Object.values(err.errors)
-      .map((val) => val.message)
-      .join(", ");
     return res.status(400).json({
       success: false,
-      message,
+      message: "Invalid request data. Please check the submitted fields.",
     });
   }
 
-  // 4. General / Custom Application Errors (e.g. 404 Not Found)
-  const statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
-  const message = error.message || "Internal Server Error";
+  const requestedStatus = Number(err.statusCode);
+  const statusCode =
+    Number.isInteger(requestedStatus) &&
+    requestedStatus >= 400 &&
+    requestedStatus <= 599
+      ? requestedStatus
+      : 500;
 
-  res.status(statusCode).json({
+  const isProduction = process.env.NODE_ENV === "production";
+  const message =
+    isProduction && statusCode >= 500
+      ? "An unexpected server error occurred."
+      : err.message || "Internal Server Error";
+
+  return res.status(statusCode).json({
     success: false,
     message,
-    ...(process.env.NODE_ENV !== "production" && err.stack ? { stack: err.stack } : {}),
+    ...(!isProduction && err.stack ? { stack: err.stack } : {}),
   });
 };
 

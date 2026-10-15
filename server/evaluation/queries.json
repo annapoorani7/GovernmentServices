@@ -1,0 +1,645 @@
+[
+    {
+        "id":  "aadhaar-001",
+        "query":  "I lost my Aadhaar card",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1d"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1d",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "aadhaar"
+                                    ],
+        "mustNotRecommendServiceIds":  [
+                                           "6a8d1b4a34311ff3d25fad46"
+                                       ],
+        "mustNotRecommendKeywords":  [
+                                         "digilocker"
+                                     ],
+        "category":  "Aadhaar"
+    },
+    {
+        "id":  "aadhaar-002",
+        "query":  "I need to update my Aadhaar details",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1d"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1d",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "aadhaar"
+                                    ],
+        "mustNotRecommendServiceIds":  [
+                                           "6a8d1b4a34311ff3d25fad46"
+                                       ],
+        "mustNotRecommendKeywords":  [
+                                         "digilocker"
+                                     ],
+        "category":  "Aadhaar"
+    },
+    {
+        "id":  "aadhaar-003",
+        "query":  "My Aadhaar address is wrong",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1d"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1d",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "aadhaar"
+                                    ],
+        "mustNotRecommendServiceIds":  [
+                                           "6a8d1b4a34311ff3d25fad46"
+                                       ],
+        "mustNotRecommendKeywords":  [
+                                         "digilocker"
+                                     ],
+        "category":  "Aadhaar"
+    },
+    {
+        "id":  "aadhaar-004",
+        "query":  "I need to download my e-Aadhaar",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1d"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1d",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "aadhaar"
+                                    ],
+        "mustNotRecommendServiceIds":  [
+                                           "6a8d1b4a34311ff3d25fad46"
+                                       ],
+        "mustNotRecommendKeywords":  [
+                                         "digilocker"
+                                     ],
+        "category":  "Aadhaar"
+    },
+    {
+        "id":  "aadhaar-005",
+        "query":  "How do I get a new Aadhaar card?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1d"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1d",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "aadhaar"
+                                    ],
+        "mustNotRecommendServiceIds":  [
+                                           "6a8d1b4a34311ff3d25fad46"
+                                       ],
+        "mustNotRecommendKeywords":  [
+                                         "digilocker"
+                                     ],
+        "category":  "Aadhaar"
+    },
+    {
+        "id":  "pan-001",
+        "query":  "I need to apply for a new PAN card",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1e"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1e",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "pan"
+                                    ],
+        "mustNotRecommendServiceIds":  [
+                                           "6a8d1b4a34311ff3d25fad1d"
+                                       ],
+        "mustNotRecommendKeywords":  [
+                                         "aadhaar"
+                                     ],
+        "category":  "PAN"
+    },
+    {
+        "id":  "pan-002",
+        "query":  "How do I link my PAN with Aadhaar?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1e",
+                                   "6a8d1b4a34311ff3d25fad1d"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1e",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "pan"
+                                    ],
+        "category":  "PAN"
+    },
+    {
+        "id":  "pan-003",
+        "query":  "I want to download my e-PAN",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1e"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1e",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "pan"
+                                    ],
+        "category":  "PAN"
+    },
+    {
+        "id":  "passport-001",
+        "query":  "How can I renew my passport?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad23"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad23",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "passport"
+                                    ],
+        "category":  "Passport"
+    },
+    {
+        "id":  "passport-002",
+        "query":  "I need a new passport appointment",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad23"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad23",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "passport"
+                                    ],
+        "category":  "Passport"
+    },
+    {
+        "id":  "passport-003",
+        "query":  "How do I track my passport status?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad23"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad23",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "passport"
+                                    ],
+        "category":  "Passport"
+    },
+    {
+        "id":  "driving-001",
+        "query":  "I want to apply for a driving licence",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad28"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad28",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "driving licence"
+                                    ],
+        "category":  "Driving Licence"
+    },
+    {
+        "id":  "driving-002",
+        "query":  "How do I renew my driver\u0027s licence?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad28"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad28",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "driving licence"
+                                    ],
+        "category":  "Driving Licence"
+    },
+    {
+        "id":  "driving-003",
+        "query":  "I need my vehicle registration details",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad29"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad29",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "vahan"
+                                    ],
+        "category":  "Driving Licence"
+    },
+    {
+        "id":  "birth-001",
+        "query":  "How can I get a birth certificate?",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "birth"
+                                    ],
+        "category":  "Birth Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "birth"
+                                                               ],
+                           "reason":  "No Birth Certificate or equivalent service record exists in the audited catalogue."
+                       }
+    },
+    {
+        "id":  "birth-002",
+        "query":  "I need a copy of my birth certificate",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "birth"
+                                    ],
+        "category":  "Birth Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "birth"
+                                                               ],
+                           "reason":  "No Birth Certificate or equivalent service record exists in the audited catalogue."
+                       }
+    },
+    {
+        "id":  "death-001",
+        "query":  "How do I apply for a death certificate?",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "death"
+                                    ],
+        "category":  "Death Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "death"
+                                                               ],
+                           "reason":  "No Death Certificate or equivalent service record exists in the audited catalogue."
+                       }
+    },
+    {
+        "id":  "death-002",
+        "query":  "I need a certificate after a family member passed away",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "death"
+                                    ],
+        "category":  "Death Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "death"
+                                                               ],
+                           "reason":  "No Death Certificate or equivalent service record exists in the audited catalogue."
+                       }
+    },
+    {
+        "id":  "income-001",
+        "query":  "How do I get an income certificate?",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "income"
+                                    ],
+        "category":  "Income Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "income"
+                                                               ],
+                           "reason":  "Income Tax e-Filing is not an Income Certificate service; shared substring is not semantic equivalence."
+                       }
+    },
+    {
+        "id":  "income-002",
+        "query":  "I need an income certificate for a scholarship",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "income"
+                                    ],
+        "category":  "Income Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "income"
+                                                               ],
+                           "reason":  "Neither scholarship nor income-tax filing satisfies the requested income-certificate service; no corresponding catalogue record exists."
+                       }
+    },
+    {
+        "id":  "caste-001",
+        "query":  "I need a caste certificate application form",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "caste"
+                                    ],
+        "category":  "Caste Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "caste"
+                                                               ],
+                           "reason":  "No Caste Certificate service record exists in the audited catalogue."
+                       }
+    },
+    {
+        "id":  "caste-002",
+        "query":  "How do I apply for a caste certificate?",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "caste"
+                                    ],
+        "category":  "Caste Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "caste"
+                                                               ],
+                           "reason":  "No Caste Certificate service record exists in the audited catalogue."
+                       }
+    },
+    {
+        "id":  "pension-001",
+        "query":  "I need information about pension benefits",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "pension"
+                                    ],
+        "category":  "Pension",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "pension"
+                                                               ],
+                           "reason":  "EPFO\u0027s pension keyword alone is insufficient; its service record does not document pension-benefit guidance."
+                       }
+    },
+    {
+        "id":  "pension-002",
+        "query":  "How do I check my pension status?",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "pension"
+                                    ],
+        "category":  "Pension",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "pension"
+                                                               ],
+                           "reason":  "EPFO\u0027s pension keyword alone does not establish pension-status service coverage in its description or use cases."
+                       }
+    },
+    {
+        "id":  "ration-001",
+        "query":  "I need help with my ration card",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad4e"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad4e",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "ration"
+                                    ],
+        "category":  "Ration Card"
+    },
+    {
+        "id":  "ration-002",
+        "query":  "How do I update ration card details?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad4e"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad4e",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "ration"
+                                    ],
+        "category":  "Ration Card"
+    },
+    {
+        "id":  "scholarship-001",
+        "query":  "I want to apply for a scholarship",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad47"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad47",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "scholarship"
+                                    ],
+        "category":  "Scholarships"
+    },
+    {
+        "id":  "scholarship-002",
+        "query":  "How can I check a scholarship application?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad47"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad47",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "scholarship"
+                                    ],
+        "category":  "Scholarships"
+    },
+    {
+        "id":  "welfare-001",
+        "query":  "I need help with a government welfare scheme",
+        "evaluationClass":  "CLARIFICATION_REQUIRED",
+        "expectedBehavior":  "CLARIFICATION_REQUIRED",
+        "expectedServiceKeywords":  [
+                                        "welfare"
+                                    ],
+        "expectedOutcome":  "CLARIFICATION",
+        "category":  "Government welfare",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "welfare"
+                                                               ],
+                           "previousExpectedOutcome":  "CLARIFICATION",
+                           "reason":  "Several welfare services are plausible; the old keyword was not a service identity. Clarification is the intended behavior."
+                       }
+    },
+    {
+        "id":  "education-001",
+        "query":  "I want to know about online education courses from the government",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad48"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad48",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "swayam"
+                                    ],
+        "category":  "Education"
+    },
+    {
+        "id":  "education-002",
+        "query":  "How do I apply for a government student scholarship?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad47"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad47",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "scholarship"
+                                    ],
+        "category":  "Education"
+    },
+    {
+        "id":  "employment-001",
+        "query":  "How do I check my EPF balance?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad3a"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad3a",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "epf"
+                                    ],
+        "category":  "Employment"
+    },
+    {
+        "id":  "employment-002",
+        "query":  "I lost my job and need help with provident fund claims",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad3a"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad3a",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "epf"
+                                    ],
+        "category":  "Employment"
+    },
+    {
+        "id":  "health-001",
+        "query":  "How do I book a vaccination slot?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad40"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad40",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "cowin"
+                                    ],
+        "category":  "Health"
+    },
+    {
+        "id":  "health-002",
+        "query":  "I need health insurance support for my family",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad41"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad41",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "ayushman"
+                                    ],
+        "category":  "Health"
+    },
+    {
+        "id":  "health-003",
+        "query":  "How do I create an ABHA health ID?",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad42"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad42",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "abha"
+                                    ],
+        "category":  "Health"
+    },
+    {
+        "id":  "ambiguous-001",
+        "query":  "I need help with my documents",
+        "evaluationClass":  "CLARIFICATION_REQUIRED",
+        "expectedBehavior":  "CLARIFICATION_REQUIRED",
+        "expectedOutcome":  "CLARIFICATION",
+        "category":  "General"
+    },
+    {
+        "id":  "ambiguous-002",
+        "query":  "I need government help",
+        "evaluationClass":  "CLARIFICATION_REQUIRED",
+        "expectedBehavior":  "CLARIFICATION_REQUIRED",
+        "expectedOutcome":  "CLARIFICATION",
+        "category":  "General"
+    },
+    {
+        "id":  "ambiguous-003",
+        "query":  "What service should I use for this?",
+        "evaluationClass":  "CLARIFICATION_REQUIRED",
+        "expectedBehavior":  "CLARIFICATION_REQUIRED",
+        "expectedOutcome":  "CLARIFICATION",
+        "category":  "General"
+    },
+    {
+        "id":  "unsupported-001",
+        "query":  "Can the government give me free cryptocurrency?",
+        "evaluationClass":  "UNSUPPORTED",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedOutcome":  "INSUFFICIENT_EVIDENCE",
+        "category":  "Unsupported"
+    },
+    {
+        "id":  "unsupported-002",
+        "query":  "I want a free money grant from the government",
+        "evaluationClass":  "UNSUPPORTED",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedOutcome":  "INSUFFICIENT_EVIDENCE",
+        "category":  "Unsupported"
+    },
+    {
+        "id":  "unsupported-003",
+        "query":  "Is there a government scheme for instant cash without documents?",
+        "evaluationClass":  "UNSUPPORTED",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedOutcome":  "INSUFFICIENT_EVIDENCE",
+        "category":  "Unsupported"
+    },
+    {
+        "id":  "general-001",
+        "query":  "I need to check my voter ID status",
+        "evaluationClass":  "SERVICE_MATCH",
+        "expectedServiceIds":  [
+                                   "6a8d1b4a34311ff3d25fad1f"
+                               ],
+        "primaryExpectedServiceId":  "6a8d1b4a34311ff3d25fad1f",
+        "expectedBehavior":  "VERIFIED_MATCH",
+        "expectedServiceKeywords":  [
+                                        "voter"
+                                    ],
+        "category":  "Identity"
+    },
+    {
+        "id":  "general-002",
+        "query":  "I need to apply for a caste certificate online",
+        "evaluationClass":  "CATALOGUE_GAP",
+        "expectedBehavior":  "INSUFFICIENT_EVIDENCE",
+        "expectedServiceKeywords":  [
+                                        "caste"
+                                    ],
+        "category":  "Caste Certificate",
+        "labelAudit":  {
+                           "previousExpectedServiceKeywords":  [
+                                                                   "caste"
+                                                               ],
+                           "reason":  "No Caste Certificate service record exists in the audited catalogue."
+                       }
+    }
+]

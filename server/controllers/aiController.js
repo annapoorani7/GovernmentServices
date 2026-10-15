@@ -1,11 +1,24 @@
-import { randomUUID } from "node:crypto";
 import asyncHandler from "../middleware/asyncHandler.js";
 import { retrieveRelevantServices } from "../services/retrievalService.js";
 import { assistWithServices } from "../services/aiService.js";
-import { appendConversation, getConversation } from "../services/conversationService.js";
+import {
+  appendConversation,
+  createConversation,
+  getConversation,
+  isValidSessionId,
+  resolveSessionId,
+  resolveConversationContext,
+} from "../services/conversationService.js";
+import { evaluateGrounding, buildSafeFallback, GROUNDING_STATUS } from "../services/grounding/groundingPolicy.js";
 
-export const assist = asyncHandler(async (req, res) => {
-  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+export const validateAssistRequest = (body = {}) => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    const error = new Error("A valid JSON request body is required.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) {
     const error = new Error("Please describe what you need help with.");
     error.statusCode = 400;
@@ -17,39 +30,108 @@ export const assist = asyncHandler(async (req, res) => {
     throw error;
   }
 
-  const suppliedSessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
-  if (suppliedSessionId && !/^[a-zA-Z0-9_-]{12,100}$/.test(suppliedSessionId)) {
+  if (body.sessionId !== undefined && body.sessionId !== null && typeof body.sessionId !== "string") {
     const error = new Error("A valid conversation session is required.");
     error.statusCode = 400;
     throw error;
   }
-  const sessionId = suppliedSessionId || randomUUID();
+  const suppliedSessionId = typeof body.sessionId === "string" ? body.sessionId.trim() : "";
+  if (suppliedSessionId && !isValidSessionId(suppliedSessionId)) {
+    const error = new Error("A valid conversation session is required.");
+    error.statusCode = 400;
+    throw error;
+  }
 
-const history = getConversation(sessionId);
+  return { message, suppliedSessionId };
+};
 
-// Detect when the user clearly starts talking about a different service.
-const hasExplicitServiceTopic =
-  /\b(aadhaar|uidai|epf|epfo|provident fund|passport|pan|income tax|scholarship|cyber crime|ration card|driving licence|voter id)\b/i.test(message);
+export const assist = asyncHandler(async (req, res) => {
+  const { message, suppliedSessionId } = validateAssistRequest(req.body);
+  const sessionId = suppliedSessionId ? resolveSessionId(suppliedSessionId) : createConversation();
+  const history = getConversation(sessionId);
+  const conversationContext = resolveConversationContext(message, history);
+  const { retrievalQuery } = conversationContext;
 
+  console.log(`[AI] Retrieval query mode: ${conversationContext.usedHistory ? "conversation-context" : "current-request"}`);
 
-const retrievalQuery = hasExplicitServiceTopic
-  ? message
-  : [
-      ...history.slice(-6).map((item) => item.content),
-      message,
-    ].join(" ");
+  const retrievedServices = await retrieveRelevantServices(retrievalQuery, 5);
+  const grounding = evaluateGrounding(retrievalQuery, retrievedServices, { maxRecommendations: 3 });
+  console.log(`[GROUNDING] retrieved=${grounding.metadata.retrievedCount} accepted=${grounding.metadata.acceptedCount} rejected=${grounding.metadata.rejectedCount} status=${grounding.status}`);
 
-console.log(`[AI] Retrieval query mode: ${hasExplicitServiceTopic ? "new-topic" : "conversation-context"}`);
+  if (grounding.status !== GROUNDING_STATUS.VERIFIED_MATCH) {
+    const fallback = buildSafeFallback(message, grounding.status, {
+      retrievedCount: grounding.metadata.retrievedCount,
+      rejectedServices: grounding.rejectedServices,
+      reason: grounding.reason,
+      intent: retrievalQuery,
+      maxRecommendations: 3,
+    });
 
-const services = await retrieveRelevantServices(retrievalQuery, 3);
-  console.log(`[AI] Retrieved ${services.length} relevant services`);
-  const result = await assistWithServices(message, services, history);
+    appendConversation(sessionId, [
+      { role: "user", content: message },
+      { role: "assistant", content: fallback.answer },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...fallback,
+        sessionId,
+        serviceMatchStatus: fallback.status,
+        answerVerificationStatus: "NOT_INDEPENDENTLY_VERIFIED",
+        status: fallback.status,
+        grounding: fallback.grounding,
+        audit: {
+          ...fallback.audit,
+          intent: retrievalQuery,
+          currentMessage: message,
+          contextUsed: conversationContext.usedHistory,
+        },
+      },
+    });
+  }
+
+  const result = await assistWithServices(
+    message,
+    grounding.verifiedServices,
+    conversationContext.contextHistory,
+    { grounding }
+  );
+
   appendConversation(sessionId, [
     { role: "user", content: message },
     {
       role: "assistant",
-      content: `${result.answer}\nVerified services discussed: ${(result.recommendedServices || []).map((service) => service.name).join(", ")}`,
+      content: `${result.answer}\nDirectory records discussed: ${(result.recommendedServices || []).map((service) => service.name).join(", ")}`,
     },
   ]);
-  res.status(200).json({ success: true, data: { ...result, sessionId } });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      ...result,
+      sessionId,
+      serviceMatchStatus: result.serviceMatchStatus || result.status || GROUNDING_STATUS.INSUFFICIENT_EVIDENCE,
+      answerVerificationStatus: result.answerVerificationStatus || "NOT_INDEPENDENTLY_VERIFIED",
+      status: result.status || GROUNDING_STATUS.INSUFFICIENT_EVIDENCE,
+      grounding: result.grounding || grounding,
+      audit: {
+        ...result.audit,
+        intent: retrievalQuery,
+        currentMessage: message,
+        contextUsed: conversationContext.usedHistory,
+        retrieval: {
+          ...result.audit?.retrieval,
+          candidateCount: grounding.metadata.retrievedCount,
+          approvedCount: grounding.metadata.approvedCount ?? grounding.verifiedServices.length,
+          rejectedCount: grounding.metadata.rejectedCount,
+          returnedRecommendationCount: result.recommendedServices?.length || 0,
+        },
+        grounding: {
+          ...result.audit?.grounding,
+          status: grounding.status,
+        },
+      },
+    },
+  });
 });

@@ -14,15 +14,47 @@ const STARTER_PROMPT_KEYS = [
   "ai.prompt6",
 ];
 
+const getCatalogueUrl = (service, response) => {
+  const rawUrl = service?.officialLink;
+  if (typeof rawUrl !== "string") return "";
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return "";
+  }
+  if (!["http:", "https:"].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) return "";
+
+  const serviceId = String(service.id || service._id || "");
+  const approved = response?.grounding?.verifiedServices?.find((record) =>
+    String(record?._id || record?.id || "") === serviceId
+  );
+  if (!approved || approved.officialLink !== rawUrl) return "";
+  return parsedUrl.href;
+};
+
 const createSessionId = () => {
-  const stored = window.localStorage.getItem("sahaayak-session-id");
-  if (stored) return stored;
-  const sessionId = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  window.localStorage.setItem("sahaayak-session-id", sessionId);
+  let stored = "";
+  try {
+    stored = window.localStorage.getItem("sahaayak-session-id") || "";
+  } catch {
+    stored = "";
+  }
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored)) return stored;
+
+  const sessionId = window.crypto?.randomUUID?.() || "";
+  if (sessionId) {
+    try {
+      window.localStorage.setItem("sahaayak-session-id", sessionId);
+    } catch {
+      return sessionId;
+    }
+  }
   return sessionId;
 };
 
-function RecommendedServices({ services }) {
+function RecommendedServices({ services, response }) {
   const { t } = useLanguage();
   if (!services?.length) return null;
   return (
@@ -39,16 +71,16 @@ function RecommendedServices({ services }) {
                 <span className="recommendation-category">{service.category}</span>
                 <h4 id={`recommended-service-${service.id}`}>{service.name}</h4>
               </div>
-              <span className="verified-mark">{t("ai.verified")}</span>
+              <span className="verified-mark">{t("ai.directoryGrounded")}</span>
             </div>
             <p>{service.description}</p>
             <ServiceMetadata service={service} />
             <p className="recommendation-reason"><strong>{t("ai.whyFits")}</strong> {service.reason}</p>
             <div className="recommendation-actions">
               <Link to={`/services/${service.id}`} className="recommendation-details">{t("ai.viewDetails")}</Link>
-              {service.officialLink && (
-                <a href={service.officialLink} target="_blank" rel="noopener noreferrer" className="recommendation-official">
-                  {t("ai.officialPortal")}
+              {getCatalogueUrl(service, response) && (
+                <a href={getCatalogueUrl(service, response)} target="_blank" rel="noopener noreferrer" className="recommendation-official">
+                  Directory link
                 </a>
               )}
             </div>
@@ -88,8 +120,66 @@ function FormattedAnswer({ text }) {
   );
 }
 
+function GroundingPanel({ response }) {
+  const [open, setOpen] = useState(false);
+  const responseStatus = response?.serviceMatchStatus || response?.status || response?.grounding?.status || "INSUFFICIENT_EVIDENCE";
+  const hasRecommendation = (response?.recommendedServices?.length || 0) > 0;
+  const status = responseStatus === "VERIFIED_MATCH" && !hasRecommendation ? "INSUFFICIENT_EVIDENCE" : responseStatus;
+  const hasMatch = status === "VERIFIED_MATCH" && hasRecommendation;
+  const statusText = status === "VERIFIED_MATCH"
+    ? "Directory match"
+    : status === "CLARIFICATION_REQUIRED"
+      ? "Clarification required"
+      : "Insufficient evidence";
+
+  if (!response) return null;
+
+  const recommendation = response.recommendedServices?.[0];
+  const catalogueUrl = getCatalogueUrl(recommendation, response);
+
+  return (
+    <div className={`status-panel status-panel--${status.toLowerCase()}`}>
+      <div className="status-panel-header">
+        <span className="status-badge">{statusText}</span>
+        <button type="button" className="status-toggle" onClick={() => setOpen((current) => !current)}>
+          {open ? "Hide details" : "Why this recommendation?"}
+        </button>
+      </div>
+
+      {open && (
+        <div className="status-panel-body">
+          <ul>
+            {hasMatch && <li>Directory record matched by policy</li>}
+            {catalogueUrl && <li>Catalogue URL available; domain ownership is not independently verified</li>}
+            <li>AI explanation is not independently verified</li>
+          </ul>
+
+          <div className="grounding-meta">
+            <p><strong>Request:</strong> {response.audit?.intent || response.answer || "User request"}</p>
+            {hasMatch && <p><strong>Matched directory record:</strong> {recommendation.name}</p>}
+            {hasMatch && <p><strong>Match basis:</strong> Sahaayak catalogue policy</p>}
+            {catalogueUrl && (
+              <p><strong>Catalogue URL:</strong> <a href={catalogueUrl} target="_blank" rel="noopener noreferrer">{catalogueUrl}</a></p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AssistantMessage({ response, onSuggestion, onSpeak, speaking }) {
   const { t } = useLanguage();
+  const responseStatus = response?.serviceMatchStatus || response?.status || response?.grounding?.status || "INSUFFICIENT_EVIDENCE";
+  const status = responseStatus === "VERIFIED_MATCH" && !response?.recommendedServices?.length
+    ? "INSUFFICIENT_EVIDENCE"
+    : responseStatus;
+  const statusText = status === "VERIFIED_MATCH"
+    ? "A directory record matched this request. The AI explanation is not independently verified."
+    : status === "CLARIFICATION_REQUIRED"
+      ? "I can help, but I need one more detail."
+      : "I couldn't find a sufficiently verified service for that request, so I won't guess.";
+
   return (
     <div className="assistant-message-body">
       <div className="assistant-answer-row">
@@ -108,6 +198,10 @@ function AssistantMessage({ response, onSuggestion, onSpeak, speaking }) {
           </button>
         )}
       </div>
+
+      <div className="status-line" role="status" aria-live="polite">{statusText}</div>
+      <GroundingPanel response={response} />
+
       {response.followUpSuggestions?.length > 0 && (
         <div className="follow-up-suggestions">
           {response.followUpSuggestions.map((suggestion) => (
@@ -117,7 +211,7 @@ function AssistantMessage({ response, onSuggestion, onSpeak, speaking }) {
           ))}
         </div>
       )}
-      <RecommendedServices services={response.recommendedServices} />
+      <RecommendedServices services={response.recommendedServices} response={response} />
     </div>
   );
 }
@@ -129,7 +223,7 @@ export default function AIAssistant() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [sessionId] = useState(createSessionId);
+  const [sessionId, setSessionId] = useState(createSessionId);
 
   const toggleMic = () => {
     if (listening) stopListening();
@@ -152,7 +246,15 @@ export default function AIAssistant() {
     setLoading(true);
 
     try {
-      const response = await assistWithAI(trimmed, sessionId);
+      const response = await assistWithAI(trimmed, sessionId || undefined);
+      if (response.sessionId && response.sessionId !== sessionId) {
+        setSessionId(response.sessionId);
+        try {
+          window.localStorage.setItem("sahaayak-session-id", response.sessionId);
+        } catch {
+          // Keep the server-issued session token in component state for this page.
+        }
+      }
       setMessages((current) => [...current, { role: "assistant", response }]);
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message || t("ai.unavailable"));
