@@ -129,7 +129,8 @@ HF_MODEL=openai/gpt-oss-120b:fastest
 BHASHINI_USER_ID=
 BHASHINI_API_KEY=
 BHASHINI_PIPELINE_ID=
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+BHASHINI_CALLBACK_HOSTS=
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ADMIN_WRITE_ENABLED=false
 ADMIN_API_KEY=
 ```
@@ -137,6 +138,8 @@ ADMIN_API_KEY=
 Canonical backend variables are `MONGO_URI` and `HF_API_KEY`. Older names such as `MONGODB_URI` and `HF_TOKEN` are supported as compatibility aliases only when present; the canonical names take precedence. `AI_PROVIDER` accepts `openai`, `huggingface`, or `fallback`. When `AI_PROVIDER=fallback`, the server does not require an AI API key. When `ADMIN_WRITE_ENABLED=true`, `ADMIN_API_KEY` must be configured and the write routes require a valid header or bearer token.
 
 The React app never receives server secrets. Frontend configuration uses `VITE_API_URL` (optional) and the Vite proxy for local development.
+
+`BHASHINI_CALLBACK_HOSTS` is a comma-separated allowlist of exact HTTPS callback hostnames confirmed by the Bhashini provider for your pipeline. Configure only hostnames the provider has confirmed; do not include schemes, ports, paths, or wildcards. The callback hostname is returned dynamically by the Bhashini pipeline configuration.
 
 ## Installation and Running
 
@@ -151,6 +154,8 @@ node scripts/seed.js
 npm run dev
 ```
 
+The seed command works normally with empty collections. If either the `Service` or `Category` collection already contains records, seeding stops before deleting anything. Use `node scripts/seed.js --force` only when you explicitly intend to replace existing services and categories; back up the database first.
+
 In another terminal:
 
 ```bash
@@ -162,13 +167,17 @@ npm run dev
 Frontend: `http://localhost:3000`
 Backend: `http://localhost:5000`
 
-Production deployment:
+The Vite development server listens on port `3000` and proxies `/api` to `http://127.0.0.1:5000`. The backend defaults to port `5000` (`PORT` can override it). `CORS_ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins; for local development, use `http://localhost:3000,http://127.0.0.1:3000`. For a frontend hosted on a different origin, configure that exact origin. The Vite proxy applies only to local development.
+
+Backend production start example (not a complete deployment recipe):
 
 ```bash
 cd server
 npm install --omit=dev
 NODE_ENV=production PORT=5000 MONGO_URI="mongodb://..." AI_PROVIDER=fallback ADMIN_WRITE_ENABLED=true ADMIN_API_KEY="<strong secret>" npm start
 ```
+
+This example documents how to start the backend only. A complete production deployment also requires building and hosting the frontend with a correct `VITE_API_URL` or a hosting-level `/api` route to the backend. Production deployment of the full application is not claimed as verified here.
 
 The backend requires MongoDB before becoming ready. Health and readiness endpoints are exposed through `/api/health` and `/api/health/readiness` so deployment checks can confirm the service is ready without exposing internals. Stateful in-memory chat sessions are intentionally bounded and expire automatically; this app is not designed as a shared multi-instance chat system.
 
@@ -218,6 +227,56 @@ For contextual follow-up checks, run `node scripts/test-conversation.js` from th
 - Added optional schema fields with defaults so existing documents remain compatible.
 - Preserved the existing catalogue routes and frontend workflows.
 
+## Automated Testing
+
+Run the backend test suite from the repository root:
+
+```bash
+cd server
+node --test
+```
+
+Verified result: **117 passed, 0 failed**. The frontend production build can be checked with:
+
+```bash
+cd citizen-portal
+npm run build
+```
+
+## Code0 Development Experience
+
+Code0 assisted with focused investigation, implementation, and review. I set the requested scope and acceptance criteria, reviewed the changes, and independently checked the outcomes described below; Code0 did not make these decisions on my behalf.
+
+### Eligibility recommendation improvements
+
+- **Code0 contribution:** Traced the quiz-to-services flow and helped implement need-to-category recommendations, separate requests for multi-category needs, result deduplication, and an eight-service cap. Demographic tags are not sent as broad search terms.
+- **My verification:** I tested the Eligibility page locally and ran the frontend production build.
+- **Outcome:** Recommendations use the selected need's mapped service categories while preserving the official eligibility disclaimer.
+
+### Life Events request handling
+
+- **Code0 contribution:** Added explicit loading, success, empty, request-error, and unexpected-response states, retry controls, and protection against stale responses from earlier event selections.
+- **My verification:** I tested all eight Life Events locally and ran the frontend production build.
+- **Outcome:** Genuine empty results are distinct from request and response errors; late requests cannot replace the selected event's results.
+
+### Bhashini callback and authentication security
+
+- **Code0 contribution:** Helped add HTTPS enforcement, an exact provider-confirmed hostname allowlist, redirect rejection, and validation of dynamically returned authentication headers.
+- **My verification:** I reviewed the focused changes and ran the Bhashini client tests (25 passed).
+- **Outcome:** Unapproved callback hosts and unsafe authentication headers are rejected before inference requests.
+
+### Database seed safety
+
+- **Code0 contribution:** Helped add checks for both `Service` and `Category` collections before deletion and require explicit `--force` for replacing existing records.
+- **My verification:** I ran the focused seed tests (5 passed). These tests use mocked models; the real database was not accessed.
+- **Outcome:** Empty databases can be seeded normally, while existing data is protected by default.
+
+### Automated testing and security review
+
+- **Code0 contribution:** Helped add focused Bhashini and seed tests and prepare a scoped security review of those safeguards.
+- **My verification:** I ran the full backend suite using `node --test` (117 passed, 0 failed) and reviewed the focused findings.
+- **Outcome:** No vulnerabilities were found in the reviewed checks. The review identified six low-severity test-coverage opportunities, which are future test improvements, not confirmed vulnerabilities.
+
 ## Limitations
 
 - OpenAI Responses API access requires `OPENAI_API_KEY`; without it, the grounded fallback remains available.
@@ -232,3 +291,23 @@ For contextual follow-up checks, run `node scripts/test-conversation.js` from th
 - Add semantic embeddings after the catalogue and evaluation set grow.
 - Add source timestamps and department metadata to service records.
 - Add observability for retrieval scores and provider latency without logging sensitive user content.
+
+## Screenshots and Demo
+
+### Screenshots
+
+![Am I Eligible?](screenshots/Am%20I%20Eligible.png)
+
+![Ask Sahaayak AI](screenshots/Ask%20Sahaayak%20AI.png)
+
+![Home](screenshots/Home.png)
+
+![Life Events](screenshots/Life%20Events.png)
+
+![Scam Shield](screenshots/Scam%20Shield.png)
+
+![Services Catalog](screenshots/Services%20Catalog.png)
+
+### Demo
+
+- **Demo:** Pending — no verified public demo link is currently included.
