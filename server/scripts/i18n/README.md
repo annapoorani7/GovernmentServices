@@ -25,9 +25,15 @@ English source ──▶ generate ──▶ output/<lang>/*.json ──▶ [HUMA
 2. Copy your credentials:
    ```bash
    cp scripts/i18n/.env.bhashini.example scripts/i18n/.env.bhashini
-   # then edit and fill in BHASHINI_USER_ID + BHASHINI_API_KEY
+   # then edit and fill in BHASHINI_USER_ID, BHASHINI_API_KEY,
+   # BHASHINI_PIPELINE_ID, and BHASHINI_CALLBACK_HOSTS
    ```
    (The script loads env via dotenv; you can also put these in server/.env.)
+   `BHASHINI_CALLBACK_HOSTS` must be a comma-separated list of exact callback
+   hostnames confirmed by Bhashini.
+   Do not include schemes, ports, paths, or wildcards. Runtime translation
+   fails closed when the allowlist is missing or the returned callback host
+   does not match exactly. Callback and config requests reject redirects.
 
 ## Generate
 
