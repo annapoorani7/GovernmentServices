@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { QUIZ, tagsToQuery } from "../data/eligibilityQuestions.js";
+import { QUIZ } from "../data/eligibilityQuestions.js";
 import { getServices } from "../api/api.js";
 import ServiceCard from "../components/services/ServiceCard.jsx";
 import Loading from "../components/common/Loading.jsx";
 import { useLanguage } from "../i18n/LanguageContext.jsx";
+
+const CATEGORIES_BY_NEED = {
+  identity: ["Identity"],
+  health: ["Health"],
+  money: ["Finance", "Ration & Welfare", "Employment"],
+  travel: ["Travel", "Transport"],
+  grievance: ["Grievance"],
+};
 
 export default function Eligibility() {
   const { t } = useLanguage();
@@ -13,6 +21,7 @@ export default function Eligibility() {
   const [answers, setAnswers] = useState([]); // array of selected option objects
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [requestError, setRequestError] = useState(false);
 
   const total = QUIZ.length;
   const isResult = step >= total;
@@ -36,16 +45,36 @@ export default function Eligibility() {
     setStep(0);
     setAnswers([]);
     setResults(null);
+    setRequestError(false);
   };
 
   async function runMatch(selected) {
     setLoading(true);
+    setResults(null);
+    setRequestError(false);
     try {
-      const query = tagsToQuery(selected);
-      const res = await getServices({ search: query, limit: 8 });
-      setResults(res?.data || (Array.isArray(res) ? res : []));
+      const needIndex = QUIZ.findIndex((question) => question.id === "need");
+      const categories = CATEGORIES_BY_NEED[selected[needIndex]?.id];
+      if (!categories) throw new Error("Unable to determine the selected need.");
+
+      const responses = await Promise.all(
+        categories.map((category) => getServices({ category, limit: 8 }))
+      );
+      const services = responses.flatMap((response) => {
+        if (!Array.isArray(response?.data)) {
+          throw new Error("Unexpected services response.");
+        }
+        return response.data;
+      });
+
+      const uniqueServices = new Map();
+      for (const service of services) {
+        if (!service?._id) throw new Error("A service is missing its ID.");
+        if (!uniqueServices.has(service._id)) uniqueServices.set(service._id, service);
+      }
+      setResults([...uniqueServices.values()].slice(0, 8));
     } catch {
-      setResults([]);
+      setRequestError(true);
     } finally {
       setLoading(false);
     }
@@ -100,6 +129,13 @@ export default function Eligibility() {
 
           {loading ? (
             <Loading count={4} />
+          ) : requestError ? (
+            <div className="empty" role="alert">
+              <h3>Unable to load service suggestions. Please try again.</h3>
+              <button type="button" className="quiz-restart" onClick={() => runMatch(answers)}>
+                Try again
+              </button>
+            </div>
           ) : results && results.length > 0 ? (
             <div className="grid">
               {results.map((s) => <ServiceCard key={s._id} service={s} />)}

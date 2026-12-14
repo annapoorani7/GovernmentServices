@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LIFE_EVENTS } from "../data/lifeEvents.js";
 import { getServices } from "../api/api.js";
 import ServiceCard from "../components/services/ServiceCard.jsx";
@@ -10,22 +10,33 @@ export default function LifeEvents() {
   const { t } = useLanguage();
   const [active, setActive] = useState(null);
   const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [requestState, setRequestState] = useState("idle");
+  const requestId = useRef(0);
 
   const openEvent = async (event) => {
+    const currentRequestId = ++requestId.current;
     setActive(event.id);
-    setLoading(true);
+    setResults([]);
+    setRequestState("loading");
     try {
       const res = await getServices({ search: event.tags.join(" "), limit: 8 });
-      setResults(res?.data || (Array.isArray(res) ? res : []));
+      if (currentRequestId !== requestId.current) return;
+      if (res?.success !== true || !Array.isArray(res.data)) {
+        setRequestState("unexpected");
+        return;
+      }
+
+      setResults(res.data);
+      setRequestState(res.data.length === 0 ? "empty" : "success");
     } catch {
-      setResults([]);
-    } finally {
-      setLoading(false);
+      if (currentRequestId === requestId.current) {
+        setRequestState("error");
+      }
     }
   };
 
   const activeEvent = LIFE_EVENTS.find((e) => e.id === active);
+  const retry = () => activeEvent && openEvent(activeEvent);
 
   return (
     <div className="life-page">
@@ -62,14 +73,26 @@ export default function LifeEvents() {
             </h2>
             <p className="quiz-disclaimer">{t("life.resultsNote")}</p>
           </div>
-          {loading ? (
+          {requestState === "loading" ? (
             <Loading count={4} />
-          ) : results.length > 0 ? (
+          ) : requestState === "success" ? (
             <div className="grid">
               {results.map((s) => <ServiceCard key={s._id} service={s} />)}
             </div>
-          ) : (
+          ) : requestState === "empty" ? (
             <div className="empty"><h3>{t("quiz.noResults")}</h3></div>
+          ) : requestState === "error" ? (
+            <div className="empty" role="alert">
+              <h3>Unable to load services. Please try again.</h3>
+              <button type="button" className="quiz-restart" onClick={retry}>Try again</button>
+            </div>
+          ) : requestState === "unexpected" ? (
+            <div className="empty" role="alert">
+              <h3>Received an unexpected response while loading services.</h3>
+              <button type="button" className="quiz-restart" onClick={retry}>Try again</button>
+            </div>
+          ) : (
+            null
           )}
         </section>
       )}

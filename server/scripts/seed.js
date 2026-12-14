@@ -5,6 +5,8 @@
 
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Category from "../models/Category.js";
 import Service from "../models/Service.js";
 
@@ -551,30 +553,56 @@ const categoryGuidance = {
   },
 };
 
+export async function seedDatabase({
+  args = [],
+  categoryModel = Category,
+  serviceModel = Service,
+  seedData = data,
+  guidance = categoryGuidance,
+} = {}) {
+  const force = args.includes("--force");
+  const [serviceCount, categoryCount] = await Promise.all([
+    serviceModel.countDocuments({}),
+    categoryModel.countDocuments({}),
+  ]);
+
+  if ((serviceCount > 0 || categoryCount > 0) && !force) {
+    throw new Error(
+      `Seeding aborted: the database contains ${serviceCount} services and ${categoryCount} categories. Use --force to replace existing data.`
+    );
+  }
+
+  await serviceModel.deleteMany({});
+  await categoryModel.deleteMany({});
+  console.log("🧹 Cleared existing categories & services");
+
+  let totalServices = 0;
+  for (const [categoryName, services] of Object.entries(seedData)) {
+    const category = await categoryModel.create({ name: categoryName });
+    const withCat = services.map((service) => ({
+      ...service,
+      ...guidance[categoryName],
+      category: category._id,
+    }));
+    await serviceModel.insertMany(withCat);
+    totalServices += services.length;
+    console.log(`   • ${categoryName}: ${services.length} services`);
+  }
+
+  return { categories: Object.keys(seedData).length, totalServices };
+}
+
 async function seed() {
   try {
     await mongoose.connect(MONGO_URI);
     console.log("✅ Connected to MongoDB");
 
-    await Service.deleteMany({});
-    await Category.deleteMany({});
-    console.log("🧹 Cleared existing categories & services");
-
-    let totalServices = 0;
-    for (const [categoryName, services] of Object.entries(data)) {
-      const category = await Category.create({ name: categoryName });
-      const withCat = services.map((s) => ({
-        ...s,
-        ...categoryGuidance[categoryName],
-        category: category._id,
-      }));
-      await Service.insertMany(withCat);
-      totalServices += services.length;
-      console.log(`   • ${categoryName}: ${services.length} services`);
-    }
+    const { categories, totalServices } = await seedDatabase({
+      args: process.argv.slice(2),
+    });
 
     console.log(
-      `\n🌱 Seed complete → ${Object.keys(data).length} categories, ${totalServices} services`
+      `\n🌱 Seed complete → ${categories} categories, ${totalServices} services`
     );
     process.exit(0);
   } catch (err) {
@@ -583,4 +611,7 @@ async function seed() {
   }
 }
 
-seed();
+const currentFile = fileURLToPath(import.meta.url);
+if (process.argv[1] && path.resolve(process.argv[1]) === currentFile) {
+  seed();
+}
